@@ -30,7 +30,10 @@ const CUDA_JLL_ID = Base.PkgId(Base.UUID("701a9806-864a-4ba1-9992-6e690b7d987a")
 # Keep the internal loader call here and exercise both supported Julia lines.
 function project_entry(project, id)
     path = Base.@lock Base.require_lock Base.manifest_uuid_path(project, id)
-    return path isa String && isfile(path) ? path : nothing
+    path isa String || return nothing
+    # Julia 1.10 returns the package root for a standard package layout.
+    entry = isdir(path) ? joinpath(path, "src", id.name * ".jl") : path
+    return isfile(entry) ? entry : nothing
 end
 
 function provider_library()
