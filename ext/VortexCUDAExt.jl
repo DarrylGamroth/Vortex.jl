@@ -24,11 +24,17 @@ struct DeviceBatch
     owner::Handle
 end
 
-function with_cuda(f)
+function require_cuda()
     version = Vortex.capabilities().cuda
     iszero(version) &&
-        throw(VortexError("set VORTEX_LIBRARY to libvortex_cuda_ffi before loading Vortex"))
+        throw(VortexError("native CUDA support unavailable. Install CUDA and VortexCUDA_jll " *
+                          "in the active project before importing Vortex and check VORTEX_LIBRARY."))
     version == 1 || throw(VortexError("unsupported CUDA ABI $version"))
+    return nothing
+end
+
+function with_cuda(f)
+    require_cuda()
     device = CUDA.device()
     ctx = CUDA.context()
     ctx == CUDA.context(device) ||

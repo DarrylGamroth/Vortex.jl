@@ -19,8 +19,34 @@ support only. Device availability is independent.
 """
 capabilities() = provider
 
+# Native calls and finalizers share one library for the life of the process.
+# Reserve the combined ABI before any handles escape, even if CUDA.jl loads later.
+const CUDA_ID = Base.PkgId(Base.UUID("052768ef-5323-5732-b1bb-66c8b64840ba"), "CUDA")
+const CUDA_JLL_ID = Base.PkgId(Base.UUID("701a9806-864a-4ba1-9992-6e690b7d987a"),
+                               "VortexCUDA_jll")
+
+function provider_library()
+    default = Vortex_jll.libvortex_ffi
+    haskey(ENV, "VORTEX_LIBRARY") && return default
+    # Respect existing JLL path preferences, including custom native builds.
+    default == joinpath(Vortex_jll.artifact_dir, "lib", "libvortex_ffi.so") || return default
+
+    project = Base.active_project()
+    isnothing(project) && return default
+    entry = Base.locate_package(CUDA_JLL_ID, project)
+    isnothing(entry) && return default
+    isnothing(Base.locate_package(CUDA_ID, project)) && return default
+    # Resolve the installed artifact without importing either weak dependency.
+    # Importing the optional JLL here can break downstream precompilation.
+    manifest = joinpath(dirname(dirname(entry)), "Artifacts.toml")
+    hash = Artifacts.artifact_hash("VortexCUDA", manifest; pkg_uuid = CUDA_JLL_ID.uuid)
+    isnothing(hash) && return default
+    path = joinpath(Artifacts.artifact_path(hash), "lib", "libvortex_cuda_ffi.so")
+    return isfile(path) ? path : default
+end
+
 function __init__()
-    global libvortex = Vortex_jll.libvortex_ffi
+    global libvortex = provider_library()
     version = @ccall libvortex.vx_abi_version()::UInt32
     version == 1 || error("unsupported Vortex ABI $version (expected 1)")
     global stream_abi = @ccall libvortex.vx_stream_abi_version()::UInt32

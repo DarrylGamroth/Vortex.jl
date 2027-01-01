@@ -185,6 +185,7 @@ function Vortex.cuwriter(f, path::AbstractString, examples::NamedTuple;
                          pipeline::Bool = false, gds::Bool = false, kwargs...)
     gds && (pipeline || !get(kwargs, :direct_io, true)) &&
         throw(ArgumentError("GDS requires direct_io=true and pipeline=false"))
+    require_cuda()
     stream = CUDA.stream()
     stream in (CUDA.default_stream(), CUDA.per_thread_stream(), CUDA.legacy_stream()) &&
         throw(ArgumentError("tensor writes require a CUDA.jl task stream"))
@@ -215,6 +216,7 @@ end
 function Vortex.cu_dmabuf(fd::Union{Integer,Base.RawFD}, ::Type{T}, dims::NTuple{N,Int};
                           offset::Integer = 0) where {T,N}
     Sys.islinux() || throw(ArgumentError("DMA-BUF requires Linux"))
+    require_cuda()
     descriptor, bytes = Vortex.source_range(fd, T, dims, offset)
     device = CUDA.device()
     ctx = CUDA.context()

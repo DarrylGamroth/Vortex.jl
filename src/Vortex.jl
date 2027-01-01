@@ -4,6 +4,7 @@
 """Read and write Tables.jl data using the Vortex C library."""
 module Vortex
 
+import Artifacts
 import Vortex_jll
 import Libdl
 using StringViews: StringView

@@ -22,10 +22,10 @@ import Vortex
 ```
 
 [Vortex_jll](https://github.com/DarrylGamroth/Vortex_jll.jl) provides the
-native CPU library. Leave `VORTEX_LIBRARY` unset for this build. To select
-a different compatible library, set it to an absolute path before starting
-Julia. Restart Julia when switching providers. Native buffers and finalizers
-can outlive individual calls.
+default CPU library. Ordinary operations such as `Vortex.read`, `Vortex.scan`
+and `Vortex.write` use the CPU even when [GPU tensor streaming](#gpu-tensor-streaming)
+is available. Set `VORTEX_LIBRARY` before importing Vortex only to override
+automatic selection with an absolute path to a compatible library.
 
 For recording, live checkpoints, archived windows and replay, install
 [VortexStreams.jl](https://github.com/DarrylGamroth/VortexStreams.jl).
@@ -328,15 +328,19 @@ end
 
 ## GPU tensor streaming
 
-The optional CUDA.jl extension works with CUDA.jl 6.6 and later 6.x releases.
-The CPU artifact does not include CUDA. These examples require an external
-CUDA-enabled provider implementing both the core and GPU ABIs. Set
-`VORTEX_LIBRARY` before starting Julia and check `Vortex.capabilities().cuda`.
+With Vortex 0.1.2 or later, install both optional packages in your project
+before first importing Vortex. CUDA.jl 6.6 and later 6.x releases are supported.
+[VortexCUDA_jll](https://github.com/DarrylGamroth/VortexCUDA_jll.jl) supplies
+the prebuilt native library. You do not need to import the JLL or set preferences.
 
 ```julia
 using Pkg
-Pkg.add("CUDA")
-using CUDA, Vortex
+Pkg.add(["CUDA", "VortexCUDA_jll"])
+import Vortex
+# CPU operations work here. Load CUDA whenever the application needs GPU methods.
+import CUDA
+@assert Vortex.capabilities().cuda == 1
+@assert CUDA.functional()
 
 images = rand(Float32, 64, 32, 100)
 scores = rand(Float32, 10, 100)
@@ -351,6 +355,18 @@ Vortex.cuscan("images.vortex"; select = :image) do batches
     end
 end
 ```
+
+Choose the backend per call. Use `Vortex.scan` for CPU data and `Vortex.cuscan`
+for device tensors. Loading CUDA.jl activates the GPU methods in either import
+order. It does not move existing arrays or change how CPU calls execute.
+
+Vortex chooses one native library at initialization because buffers, streams
+and finalizers share native handles. With both optional packages installed,
+the combined library supports CPU work before CUDA.jl loads. Otherwise the
+default provider is CPU-only. A custom `VORTEX_LIBRARY` or existing JLL path
+preference takes precedence. Installing a missing package or changing an
+override after importing Vortex requires a fresh process. Loading CUDA.jl
+later in an already configured project requires no restart.
 
 Both `cuscan` and `cuwrite` use the active CUDA.jl device's primary context.
 Set the device before opening the scan and keep it active during iteration.
@@ -830,9 +846,9 @@ Codecov tracks the `cuda` flag separately and carries the last report forward
 between hardware runs. Rerun after changes to the extension, provider or GPU
 tests. A carried report does not establish that a new revision ran on a GPU.
 
-Use a clean checkout of the current main commit. Set `VORTEX_LIBRARY` to the
-compatible CUDA provider and `GPU_PROJECT` to a Julia environment containing
-this checkout via `Pkg.develop`, CUDA 6.6 and CoverageTools. Use a fresh
+Use a clean checkout of the current main commit. Set `GPU_PROJECT` to a
+Julia environment containing this checkout via `Pkg.develop`, CUDA 6.6,
+VortexCUDA_jll and CoverageTools. Use a fresh
 checkout without old coverage files. Run from the repository root on Linux
 with a CUDA device, io_uring and direct I/O available.
 
