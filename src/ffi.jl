@@ -25,6 +25,14 @@ const CUDA_ID = Base.PkgId(Base.UUID("052768ef-5323-5732-b1bb-66c8b64840ba"), "C
 const CUDA_JLL_ID = Base.PkgId(Base.UUID("701a9806-864a-4ba1-9992-6e690b7d987a"),
                                "VortexCUDA_jll")
 
+# locate_package searches stacked environments, even with a stop environment
+# when an overlay precedes the project. Ask the loader for this project only.
+# Keep the internal loader call here and exercise both supported Julia lines.
+function project_entry(project, id)
+    path = Base.@lock Base.require_lock Base.manifest_uuid_path(project, id)
+    return path isa String && isfile(path) ? path : nothing
+end
+
 function provider_library()
     default = Vortex_jll.libvortex_ffi
     haskey(ENV, "VORTEX_LIBRARY") && return default
@@ -33,9 +41,9 @@ function provider_library()
 
     project = Base.active_project()
     isnothing(project) && return default
-    entry = Base.locate_package(CUDA_JLL_ID, project)
+    entry = project_entry(project, CUDA_JLL_ID)
     isnothing(entry) && return default
-    isnothing(Base.locate_package(CUDA_ID, project)) && return default
+    isnothing(project_entry(project, CUDA_ID)) && return default
     # Resolve the installed artifact without importing either weak dependency.
     # Importing the optional JLL here can break downstream precompilation.
     manifest = joinpath(dirname(dirname(entry)), "Artifacts.toml")

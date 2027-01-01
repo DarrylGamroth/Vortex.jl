@@ -3,10 +3,10 @@
 using Pkg
 using Test
 
-function check_provider(project, mode; override = nothing)
+function check_provider(project, mode; override = nothing, load_path = "@:@stdlib")
     @info "Checking Vortex provider" mode
     command = `$(Base.julia_cmd()) --startup-file=no --project=$project $(@__FILE__) $mode`
-    withenv("VORTEX_LIBRARY" => override, "JULIA_LOAD_PATH" => "@:@stdlib") do
+    withenv("VORTEX_LIBRARY" => override, "JULIA_LOAD_PATH" => load_path) do
         run(command)
     end
 end
@@ -18,9 +18,16 @@ if isempty(ARGS)
         @test all(dep -> dep.name ∉ ("CUDA", "VortexCUDA_jll"), values(Pkg.dependencies()))
         Pkg.add("Vortex_jll")
         check_provider(project, "cpu")
+        cpu_project = mktempdir()
+        for name in ("Project.toml", "Manifest.toml")
+            cp(joinpath(project, name), joinpath(cpu_project, name))
+        end
         Pkg.add("VortexCUDA_jll")
         check_provider(project, "jll-only")
         Pkg.add("CUDA")
+        # Both optional packages are installed only in the other environment.
+        check_provider(cpu_project, "cpu"; load_path = "$project:@:@stdlib")
+        check_provider(cpu_project, "cpu"; load_path = "@:$project:@stdlib")
         check_provider(project, "cuda-first")
         check_provider(project, "cuda-late")
         cpu = readchomp(`$(Base.julia_cmd()) --startup-file=no --project=$project

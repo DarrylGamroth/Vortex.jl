@@ -330,6 +330,9 @@ end
 
 With Vortex 0.1.2 or later, install both optional packages in your project
 before first importing Vortex. CUDA.jl 6.6 and later 6.x releases are supported.
+Selection checks the active project at initialization. Packages in other
+environments on `LOAD_PATH` do not enable CUDA. Once loaded, the provider
+stays fixed so existing arrays and their finalizers keep the same owner.
 [VortexCUDA_jll](https://github.com/DarrylGamroth/VortexCUDA_jll.jl) supplies
 the prebuilt native library. You do not need to import the JLL or set preferences.
 
