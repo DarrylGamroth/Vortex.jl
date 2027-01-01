@@ -175,7 +175,8 @@ function Vortex.submit_block(d::WriteDevice{Transfers}, w, inputs, start, n)
 end
 
 function Vortex.check_overflow(d::WriteDevice, columns)
-    all(c -> isnothing(c.scratch), columns) && return
+    # The writer creates a packer exactly when a column has a nonzero bit width.
+    d.packer == C_NULL && return
     GC.@preserve d Driver.cuMemcpyDtoH_v2(pointer(d.flag), pointer(d.overflow), sizeof(UInt32))
     iszero(only(d.flag)) || throw(ArgumentError("tensor value exceeds planned bit width"))
 end
