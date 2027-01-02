@@ -7,7 +7,8 @@ global stream_abi::UInt32
 global provider::@NamedTuple{core::UInt32, stream::UInt32, cuda::UInt32,
                             duckdb::Union{Bool,Missing}, dataset_clock::Bool,
                             recording_source::Bool, window_batches::Bool,
-                            observations::Bool, compression::Bool, window_sql::Bool}
+                            observations::Bool, bounded_observations::Bool,
+                            compression::Bool, window_sql::Bool}
 
 """
     capabilities()
@@ -78,12 +79,16 @@ function __init__()
         window_batches = Libdl.dlsym_e(lib, :vx_window_plan_open) != C_NULL
         observations = Libdl.dlsym_e(lib, :vx_window_plan_open_v2) != C_NULL &&
                        Libdl.dlsym_e(lib, :vx_key_index_open) != C_NULL
+        bounded_observations = all(name -> Libdl.dlsym_e(lib, name) != C_NULL,
+            (:vx_observation_open, :vx_observation_tail, :vx_observation_rows,
+             :vx_observation_window, :vx_observation_verify,
+             :vx_observation_get_stats, :vx_observation_release, :vx_observation_free))
         compression = Libdl.dlsym_e(lib, :vx_recorder_open_encoded) != C_NULL &&
                       Libdl.dlsym_e(lib, :vx_recording_capacity_encoded) != C_NULL
         window_sql = duckdb === true && Libdl.dlsym_e(lib, :vx_window_plan_query) != C_NULL
         return (; core = version, stream = stream_abi, cuda = cuda_version, duckdb,
                 dataset_clock = clock, recording_source, window_batches, observations,
-                compression, window_sql)
+                bounded_observations, compression, window_sql)
     end
 end
 
