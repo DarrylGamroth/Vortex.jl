@@ -8,7 +8,7 @@ global provider::@NamedTuple{core::UInt32, stream::UInt32, cuda::UInt32,
                             duckdb::Union{Bool,Missing}, dataset_clock::Bool,
                             recording_source::Bool, window_batches::Bool,
                             observations::Bool, bounded_observations::Bool,
-                            compression::Bool, window_sql::Bool}
+                            memory_streams::Bool, compression::Bool, window_sql::Bool}
 
 """
     capabilities()
@@ -83,12 +83,16 @@ function __init__()
             (:vx_observation_open, :vx_observation_tail, :vx_observation_rows,
              :vx_observation_window, :vx_observation_verify,
              :vx_observation_get_stats, :vx_observation_release, :vx_observation_free))
+        memory_streams = all(name -> Libdl.dlsym_e(lib, name) != C_NULL,
+            (:vx_history_open, :vx_history_follow, :vx_history_export,
+             :vx_history_project, :vx_history_bounds, :vx_history_read,
+             :vx_history_release, :vx_history_reader_free, :vx_history_free))
         compression = Libdl.dlsym_e(lib, :vx_recorder_open_encoded) != C_NULL &&
                       Libdl.dlsym_e(lib, :vx_recording_capacity_encoded) != C_NULL
         window_sql = duckdb === true && Libdl.dlsym_e(lib, :vx_window_plan_query) != C_NULL
         return (; core = version, stream = stream_abi, cuda = cuda_version, duckdb,
                 dataset_clock = clock, recording_source, window_batches, observations,
-                bounded_observations, compression, window_sql)
+                bounded_observations, memory_streams, compression, window_sql)
     end
 end
 

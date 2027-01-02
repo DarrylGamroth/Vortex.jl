@@ -15,6 +15,7 @@ import Vortex
     @test info.cuda in (0, 1)
     if !haskey(ENV, "VORTEX_LIBRARY")
         @test info.bounded_observations
+        @test info.memory_streams
     end
     @test !iszero(info.stream) || info.duckdb === false
     @test (@allocated Vortex.capabilities()) == 0

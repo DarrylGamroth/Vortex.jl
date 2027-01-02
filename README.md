@@ -328,8 +328,9 @@ end
 
 ## GPU tensor streaming
 
-Vortex 0.1.3 requires Vortex_jll 0.1.2 or later in the 0.1 series. The
+Vortex 0.1.4 requires Vortex_jll 0.1.3 or later in the 0.1 series. The
 optional VortexCUDA_jll has the same minimum. Check
+`Vortex.capabilities().memory_streams` and
 `Vortex.capabilities().bounded_observations` for custom native builds.
 
 With Vortex 0.1.2 or later, install both optional packages in your project
