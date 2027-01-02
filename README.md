@@ -6,6 +6,10 @@
 
 Read and write Vortex tables from Julia using [Tables.jl](https://tables.juliadata.org/).
 Native Vortex types support schema discovery, expressions, scans and tensors.
+Use [VortexStreams.jl](https://github.com/DarrylGamroth/VortexStreams.jl#volatile-streams-and-early-checkpoints)
+for bounded heap or Linux memfd feeds and for reading active recordings.
+Both clients share one native library. Check `Vortex.capabilities().memory_streams`
+for all nine history functions when supplying a custom provider.
 
 ## Install
 
